@@ -4,8 +4,6 @@
 package predicates
 
 import (
-	"encoding/json"
-
 	"github.com/policylabs/attestation"
 	v1 "github.com/policylabs/policy/api/v1"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -93,6 +91,8 @@ func (p *Policy) MarshalJSON() ([]byte, error) {
 		return p.Data, nil
 	}
 
-	// Otherwise, marshal the value
-	return json.Marshal(p.Parsed)
+	// Otherwise marshal the value. It is a protobuf message, and only
+	// protojson writes its well-known types the way a parser reads them
+	// back: encoding/json would write a timestamp as an object.
+	return protojson.Marshal(p.Parsed)
 }
