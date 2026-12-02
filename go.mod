@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/hjson/hjson-go/v4 v4.7.1
-	github.com/policylabs/attestation v0.3.1-0.20261128004528-b7a004636137
+	github.com/policylabs/attestation v0.3.1
 	github.com/policylabs/policy v0.6.1-0.20261202205008-3ff625e4e4d9
 	google.golang.org/protobuf v1.36.12
 )
