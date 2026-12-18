@@ -242,6 +242,13 @@ func (p *ParserResultSetPredicate) SupportsType(predTypes ...attestation.Predica
 }
 
 func (p *Parser) ParseResultSetPredicate(data []byte) (attestation.Predicate, error) {
+	// The error of a group was once a string. Results written then are
+	// upgraded to parse, and the predicate keeps the upgraded data so that
+	// it agrees with what was parsed. Other data is untouched.
+	data, err := papi.UpgradeLegacyResultJSON(data)
+	if err != nil {
+		return nil, attestation.ErrNotCorrectFormat
+	}
 	res := &papi.ResultSet{}
 	if err := protojson.Unmarshal(data, res); err != nil {
 		if strings.Contains(err.Error(), "proto:") && strings.Contains(err.Error(), "unknown field") {
@@ -273,6 +280,13 @@ func (p *ParserResultGroupPredicate) SupportsType(predTypes ...attestation.Predi
 }
 
 func (p *Parser) ParseResultGroupPredicate(data []byte) (attestation.Predicate, error) {
+	// The error of a group was once a string. Results written then are
+	// upgraded to parse, and the predicate keeps the upgraded data so that
+	// it agrees with what was parsed. Other data is untouched.
+	data, err := papi.UpgradeLegacyResultJSON(data)
+	if err != nil {
+		return nil, attestation.ErrNotCorrectFormat
+	}
 	res := &papi.ResultGroup{}
 	if err := protojson.Unmarshal(data, res); err != nil {
 		if strings.Contains(err.Error(), "proto:") && strings.Contains(err.Error(), "unknown field") {

@@ -11,6 +11,7 @@ import (
 
 	"github.com/policylabs/attestation"
 	papi "github.com/policylabs/policy/api/v1"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
@@ -1569,4 +1570,53 @@ func TestParser_ParseResultPredicate_DataPreservation(t *testing.T) {
 	if result.Parsed.EvalResults[0].Id != "check-1" {
 		t.Errorf("Expected eval result id='check-1', got '%s'", result.Parsed.EvalResults[0].Id)
 	}
+}
+
+// Results written when the error of a group was a string still parse: as
+// a set, as a group, and through the parser that tries every type.
+func TestParser_LegacyGroupError(t *testing.T) {
+	t.Parallel()
+
+	const message = "Evaluation failed by blocks [#0]"
+	legacyGroup := []byte(`{"status":"FAIL","group":{"id":"g"},"Error":"` + message + `"}`)
+	legacySet := []byte(`{"status":"FAIL","policySet":{"id":"s"},"groups":[` + string(legacyGroup) + `]}`)
+
+	t.Run("group", func(t *testing.T) {
+		t.Parallel()
+		pred, err := New().ParseResultGroupPredicate(legacyGroup)
+		require.NoError(t, err)
+		group, ok := pred.GetParsed().(*papi.ResultGroup)
+		require.True(t, ok)
+		require.Equal(t, message, group.GetError().GetMessage())
+
+		// The data of the predicate is the upgraded one: it reads back.
+		again, err := New().ParseResultGroupPredicate(pred.GetData())
+		require.NoError(t, err)
+		require.Equal(t, pred.GetData(), again.GetData())
+		require.NotContains(t, string(pred.GetData()), `"Error"`)
+	})
+
+	t.Run("set", func(t *testing.T) {
+		t.Parallel()
+		pred, err := New().ParseResultSetPredicate(legacySet)
+		require.NoError(t, err)
+		set, ok := pred.GetParsed().(*papi.ResultSet)
+		require.True(t, ok)
+		require.Equal(t, message, set.GetGroups()[0].GetError().GetMessage())
+	})
+
+	t.Run("any-type", func(t *testing.T) {
+		t.Parallel()
+		pred, err := New().Parse(legacySet)
+		require.NoError(t, err)
+		require.Equal(t, PredicateTypeResultSet, pred.GetType())
+	})
+
+	t.Run("current-data-is-kept-as-given", func(t *testing.T) {
+		t.Parallel()
+		data := []byte(`{"status":"FAIL",  "error": {"message":"` + message + `"}}`)
+		pred, err := New().ParseResultGroupPredicate(data)
+		require.NoError(t, err)
+		require.Equal(t, data, pred.GetData())
+	})
 }
